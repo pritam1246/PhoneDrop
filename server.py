@@ -195,7 +195,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # ---------- routes ----------
     def do_GET(self):
         if self.url.path == "/api/ping":  # lets the app check it found PhoneDrop
-            return self.send_json({"app": "phonedrop", "paired": self.authed()})
+            return self.send_json({"app": "phonedrop", "paired": self.authed(),
+                                  "name": socket.gethostname().split(".")[0]})
         if not self.authed():
             return self.deny()
         p = self.url.path
@@ -240,8 +241,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(size))
-            self.send_header("Content-Disposition",
-                             "attachment; filename*=UTF-8''" + urllib.parse.quote(item["name"]))
+            ascii_name = item["name"].encode("ascii", "replace").decode().replace('"', "_").replace("?", "_")
+            self.send_header("Content-Disposition", f'attachment; filename="{ascii_name}"; '
+                             "filename*=UTF-8''" + urllib.parse.quote(item["name"]))
             self.end_headers()
             with open(item["path"], "rb") as f:
                 while chunk := f.read(1 << 20):
@@ -341,6 +343,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        import sys
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return  # a device dropped the connection mid-request — normal on Wi-Fi
+        super().handle_error(request, client_address)
 
 
 if __name__ == "__main__":

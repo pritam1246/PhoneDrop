@@ -120,7 +120,9 @@ function linkify(s) { return esc(s).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a hr
 
 async function api(path, opts) { const r = await fetch(path, opts); if (!r.ok) throw new Error(await r.text()); return r.json(); }
 
+const app = window.PhoneDropApp;  // set when running inside the PhoneDrop Android app
 async function copyText(text) {
+  if (app) { app.copy(text); return true; }
   try { await navigator.clipboard.writeText(text); return true; } catch {}
   const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
   document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
@@ -220,6 +222,7 @@ async function init() {
 
 $("sendText").onclick = () => sendText($("text").value);
 $("pasteSend").onclick = async () => {
+  if (app) { const t = app.readClipboard(); return t ? sendText(t) : toast("Clipboard is empty"); }
   try { await sendText(await navigator.clipboard.readText()); }
   catch { $("text").focus(); toast("Long-press the box → Paste, then Send"); }
 };

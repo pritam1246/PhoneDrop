@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two arrows passing each other: Mac <-> phone. 108dp canvas, art kept in the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,34 L50,46 L42,46 L42,72 L34,72 L34,46 L26,46 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M70,74 L58,62 L66,62 L66,36 L74,36 L74,62 L82,62 Z" />
+</vector>

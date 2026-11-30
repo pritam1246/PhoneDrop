@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>PhoneDrop</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --accent-ink: #ffffff; --mac: #7c3aed; --phone: #059669; --danger: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --card: #181b21; --text: #eceef2; --muted: #9aa1ad; --line: #2a2e36;
+      --accent: #3b82f6; --mac: #a78bfa; --phone: #34d399; --danger: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px 60px; }
+  header { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; }
+  header h1 { font-size: 20px; margin: 0; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--phone); display: inline-block; margin-right: 6px; }
+  .dot.off { background: var(--danger); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  textarea { width: 100%; min-height: 70px; resize: vertical; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px; font: inherit; background: var(--bg); color: var(--text); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button, .btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 9px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.small, .btn.small { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+  button:active { transform: scale(.98); }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 22px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); color: var(--accent); }
+  .connect { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  #qr { background: #fff; padding: 14px; border-radius: 10px; line-height: 0; }
+  #qr img { width: 160px; height: 160px; image-rendering: pixelated; }
+  .code { font: 700 26px/1 ui-monospace, Menlo, monospace; letter-spacing: .15em; margin: 4px 0 8px; }
+  .url { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; color: var(--muted); }
+  .progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 10px; display: none; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  .feed-head { display: flex; justify-content: space-between; align-items: center; }
+  .item { border-top: 1px solid var(--line); padding: 12px 0; }
+  .item:first-of-type { border-top: 0; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .tag { font-weight: 700; }
+  .tag.mac { color: var(--mac); } .tag.phone { color: var(--phone); }
+  .text { white-space: pre-wrap; word-break: break-word; }
+  .text a { color: var(--accent); }
+  .fname { font-weight: 600; word-break: break-all; }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 9px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PhoneDrop</h1>
+    <span class="pill" id="who">…</span>
+    <span class="pill"><span class="dot" id="dot"></span><span id="status">connected</span></span>
+  </header>
+
+  <section class="card hide" id="connectCard">
+    <h2>Connect your phone</h2>
+    <div class="connect">
+      <div id="qr"></div>
+      <div style="flex:1;min-width:200px">
+        <p style="margin:0 0 4px"><b>PhoneDrop app:</b> enter this pairing code once.</p>
+        <div class="code" id="pairCode">——————</div>
+        <p style="margin:0 0 6px">Or scan the QR code to use PhoneDrop in your phone's browser (same Wi-Fi).</p>
+        <div class="url" id="phoneUrl"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="textTitle">Send text or link</h2>
+    <textarea id="text" placeholder="Paste a link or text…"></textarea>
+    <div class="row">
+      <button class="primary" id="sendText">Send</button>
+      <button id="pasteSend">Paste &amp; send</button>
+      <button class="hide" id="sendClip">Send Mac clipboard</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="fileTitle">Send files</h2>
+    <div class="drop" id="drop">Drop files here or tap to choose</div>
+    <input type="file" id="file" multiple hidden>
+    <div class="progress" id="prog"><div></div></div>
+  </section>
+
+  <section class="card">
+    <div class="feed-head"><h2>Shared</h2><button class="small" id="clear">Clear all</button></div>
+    <div id="feed"><div class="empty">Nothing yet</div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let me = "phone", version = 0, items = [];
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+
+function fmtSize(n) { const u = ["B","KB","MB","GB"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; }
+  return (i ? n.toFixed(1) : n) + " " + u[i]; }
+function fmtTime(t) { const d = new Date(t * 1000); return d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) +
+  (new Date().toDateString() === d.toDateString() ? "" : " · " + d.toLocaleDateString()); }
+function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function linkify(s) { return esc(s).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`); }
+
+async function api(path, opts) { const r = await fetch(path, opts); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  ta.remove(); return ok;
+}
+
+async function sendText(text) {
+  text = (text || "").trim(); if (!text) return toast("Nothing to send");
+  await api("/api/text", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
+  $("text").value = ""; toast(me === "phone" ? "Sent — copied on Mac" : "Sent to phone"); poll();
+}
+
+function upload(files) {
+  files = [...files]; if (!files.length) return;
+  const bar = $("prog"), fill = bar.firstElementChild; bar.style.display = "block";
+  const total = files.reduce((a, f) => a + f.size, 0); let done = 0;
+  const next = () => {
+    const f = files.shift();
+    if (!f) { bar.style.display = "none"; fill.style.width = 0; toast("Upload complete"); return poll(); }
+    const x = new XMLHttpRequest();
+    x.open("PUT", "/api/upload?name=" + encodeURIComponent(f.name));
+    x.upload.onprogress = e => fill.style.width = ((done + e.loaded) / total * 100) + "%";
+    x.onload = () => { done += f.size; if (x.status !== 200) toast("Failed: " + f.name); next(); };
+    x.onerror = () => { toast("Upload failed"); bar.style.display = "none"; };
+    x.send(f);
+  };
+  next();
+}
+
+function render() {
+  const feed = $("feed");
+  if (!items.length) { feed.innerHTML = '<div class="empty">Nothing yet</div>'; return; }
+  feed.innerHTML = items.slice().reverse().map(it => {
+    const fromLabel = it.from === "mac" ? "Mac" : "Phone";
+    const meta = `<div class="meta"><span class="tag ${it.from}">${fromLabel}</span><span>${fmtTime(it.time)}</span></div>`;
+    let body, actions = [];
+    if (it.type === "text") {
+      body = `<div class="text">${linkify(it.text)}</div>`;
+      actions.push(`<button class="small" data-copy="${it.id}">Copy</button>`);
+      const m = it.text.match(/^https?:\/\/\S+$/);
+      if (m) actions.push(`<a class="btn small" href="${esc(m[0])}" target="_blank" rel="noopener">Open</a>`);
+    } else {
+      body = `<div class="fname">📄 ${esc(it.name)}</div><div class="meta">${fmtSize(it.size)}</div>`;
+      actions.push(`<a class="btn small" href="/api/file/${it.id}" download>Download</a>`);
+      if (me === "mac") actions.push(`<button class="small" data-reveal="${it.id}">Show in Finder</button>`);
+    }
+    actions.push(`<button class="small" data-del="${it.id}">Remove</button>`);
+    return `<div class="item">${meta}${body}<div class="row">${actions.join("")}</div></div>`;
+  }).join("");
+}
+
+$("feed").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.copy) {
+    const it = items.find(i => i.id == b.dataset.copy);
+    if (me === "mac") { await api("/api/copy/" + it.id, {method: "POST"}); toast("Copied"); }
+    else toast(await copyText(it.text) ? "Copied" : "Long-press the text to copy");
+  }
+  if (b.dataset.reveal) api("/api/reveal/" + b.dataset.reveal, {method: "POST"});
+  if (b.dataset.del) { await api("/api/delete/" + b.dataset.del, {method: "POST"}); poll(); }
+});
+
+let lastNewest = null;
+async function poll() {
+  try {
+    const r = await api("/api/feed?v=" + version);
+    $("dot").classList.remove("off"); $("status").textContent = "connected";
+    if (r.items) {
+      version = r.version; items = r.items; render();
+      const newest = items[items.length - 1];
+      if (lastNewest !== null && newest && newest.id > lastNewest && newest.from !== me)
+        toast(newest.type === "text" ? "New text from " + (me === "mac" ? "phone" : "Mac") : "New file: " + newest.name);
+      lastNewest = newest ? newest.id : 0;
+    }
+  } catch { $("dot").classList.add("off"); $("status").textContent = "offline"; }
+}
+
+async function init() {
+  const info = await api("/api/info");
+  me = info.me;
+  $("who").textContent = me === "mac" ? "This Mac" : "This phone";
+  if (me === "mac") {
+    $("connectCard").classList.remove("hide"); $("sendClip").classList.remove("hide"); $("pasteSend").classList.add("hide");
+    $("textTitle").textContent = "Send text or link to phone"; $("fileTitle").textContent = "Send files to phone";
+    $("phoneUrl").textContent = info.phone_url;
+    $("pairCode").textContent = info.pair_code;
+    const img = new Image(); img.alt = "QR code"; img.src = "/api/qr.png?" + Date.now();
+    img.onerror = () => $("qr").classList.add("hide"); $("qr").appendChild(img);
+    setInterval(async () => { try { $("pairCode").textContent = (await api("/api/info")).pair_code; } catch {} }, 4000);
+  } else {
+    $("textTitle").textContent = "Send text or link to Mac";
+    $("fileTitle").textContent = "Send files to Mac";
+    if (location.search.includes("t=")) history.replaceState(null, "", "/"); // token now lives in a cookie
+  }
+  poll(); setInterval(poll, 1500);
+}
+
+$("sendText").onclick = () => sendText($("text").value);
+$("pasteSend").onclick = async () => {
+  try { await sendText(await navigator.clipboard.readText()); }
+  catch { $("text").focus(); toast("Long-press the box → Paste, then Send"); }
+};
+$("sendClip").onclick = async () => {
+  await api("/api/text", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({mac_clipboard: true})});
+  toast("Mac clipboard sent"); poll();
+};
+$("text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) sendText($("text").value); });
+$("clear").onclick = async () => { if (confirm("Remove everything from the list?")) { await api("/api/clear", {method: "POST"}); poll(); } };
+
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { upload(e.target.files); e.target.value = ""; };
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => upload(e.dataTransfer.files));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (!drop.contains(e.target)) upload(e.dataTransfer.files); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+init();
+</script>
+</body>
+</html>

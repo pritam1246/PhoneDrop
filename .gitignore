@@ -1,0 +1,5 @@
+# Private: access key, shared-items list and files offered to the phone
+data/
+__pycache__/
+*.pyc
+.DS_Store

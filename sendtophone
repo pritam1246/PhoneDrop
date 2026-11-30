@@ -1,0 +1,18 @@
+#!/bin/bash
+# Send files (or text with -t) to your phone from Terminal or a Finder Quick Action.
+#   sendtophone photo.jpg report.pdf
+#   sendtophone -t "https://example.com"
+PORT="${PHONEDROP_PORT:-8765}"
+if [ "$1" = "-t" ]; then
+  shift
+  python3 -c 'import json,sys; print(json.dumps({"text": " ".join(sys.argv[1:])}))' "$@" |
+    curl -sf -X POST -H "Content-Type: application/json" --data-binary @- "http://localhost:$PORT/api/text" >/dev/null &&
+    echo "Text sent" || { echo "Is PhoneDrop running?"; exit 1; }
+  exit 0
+fi
+for f in "$@"; do
+  [ -f "$f" ] || { echo "Skipping $f (not a file)"; continue; }
+  name=$(python3 -c 'import os,sys,urllib.parse; print(urllib.parse.quote(os.path.basename(sys.argv[1])))' "$f")
+  curl -sf -T "$f" "http://localhost:$PORT/api/upload?name=$name" >/dev/null &&
+    echo "Sent $(basename "$f")" || { echo "Failed: $f (is PhoneDrop running?)"; exit 1; }
+done
